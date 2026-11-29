@@ -4,6 +4,9 @@ import fs from "fs";
 import { createServer as createViteServer, ViteDevServer } from "vite";
 import dotenv from "dotenv";
 import { STRUCTURED_PROGRAMS, getProgramBySlug } from "./src/data/bivouacNomadesPrograms";
+import { mockCamps } from "./src/lib/mockData";
+import { tours } from "./src/lib/toursData";
+import { getCanonicalPath, getCanonicalUrl, normalizePathname, SITE_ORIGIN } from "./src/lib/canonical";
 
 dotenv.config();
 
@@ -107,39 +110,75 @@ app.post("/api/upload-lodge-image", (req, res) => {
   }
 });
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function applySeoHead(
+  html: string,
+  options: {
+    title?: string;
+    description?: string;
+    canonicalUrl: string;
+    robots?: string;
+  }
+): string {
+  let out = html
+    .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, "")
+    .replace(/<meta\s+property="og:url"[^>]*>\s*/gi, "")
+    .replace(/<meta\s+name="robots"[^>]*>\s*/gi, "");
+
+  if (options.title) {
+    out = out.replace(/<title[^>]*>.*?<\/title>/i, `<title data-rh="true">${escapeHtmlAttr(options.title)}</title>`);
+    out = out.replace(
+      /<meta\s+property="og:title"\s+content=".*?"[^>]*\/?>/i,
+      `<meta property="og:title" content="${escapeHtmlAttr(options.title)}" data-rh="true" />`
+    );
+  }
+  if (options.description) {
+    out = out.replace(
+      /<meta\s+name="description"\s+content=".*?"[^>]*\/?>/i,
+      `<meta name="description" content="${escapeHtmlAttr(options.description)}" data-rh="true" />`
+    );
+    out = out.replace(
+      /<meta\s+property="og:description"\s+content=".*?"[^>]*\/?>/i,
+      `<meta property="og:description" content="${escapeHtmlAttr(options.description)}" data-rh="true" />`
+    );
+  }
+
+  const headInjections = [
+    `<link rel="canonical" href="${escapeHtmlAttr(options.canonicalUrl)}" data-rh="true" />`,
+    `<meta property="og:url" content="${escapeHtmlAttr(options.canonicalUrl)}" data-rh="true" />`,
+    ...(options.robots ? [`<meta name="robots" content="${escapeHtmlAttr(options.robots)}" data-rh="true" />`] : []),
+  ].join("\n    ");
+
+  return out.replace(/<\/head>/i, `    ${headInjections}\n  </head>`);
+}
+
 // Pre-render & SEO Injector for Crawlers and Search Engines
 function renderPreRenderedHtml(urlPath: string, rawHtml: string): string {
-  const cleanPath = urlPath.split("?")[0].toLowerCase();
+  const cleanPath = getCanonicalPath(urlPath);
+  const pageUrl = getCanonicalUrl(cleanPath);
   let modifiedHtml = rawHtml;
 
-  // 1. Program Pages: /foum-zguid/:slug or /programs/:slug
-  const isProgramRoute = (cleanPath.startsWith('/foum-zguid/') && cleanPath.length > '/foum-zguid/'.length) ||
-                         (cleanPath.startsWith('/programs/') && cleanPath.length > '/programs/'.length);
-  const programSlug = isProgramRoute ? cleanPath.replace(/^\/(foum-zguid|programs)\//, "").replace(/\/$/, "") : "";
+  // 1. Program Pages: /foum-zguid/:slug
+  const isProgramRoute = cleanPath.startsWith("/foum-zguid/") && cleanPath.length > "/foum-zguid/".length;
+  const programSlug = isProgramRoute ? cleanPath.replace(/^\/foum-zguid\//, "") : "";
   const program = programSlug ? getProgramBySlug(programSlug) : undefined;
-  
+
   if (program) {
     const seoTitle = `${program.seoTitle} | Dunecamps`;
     const metaDesc = program.metaDescription;
-    const pageUrl = `https://www.dunecamps.com${program.path}`;
 
-    // Replace Title
-    modifiedHtml = modifiedHtml.replace(
-      /<title>.*?<\/title>/i,
-      `<title>${seoTitle}</title>`
-    );
-
-    // Replace Meta Description
-    modifiedHtml = modifiedHtml.replace(
-      /<meta\s+name="description"\s+content=".*?"\s*\/?>/i,
-      `<meta name="description" content="${metaDesc}" />`
-    );
-
-    // Replace Canonical
-    modifiedHtml = modifiedHtml.replace(
-      /<link\s+rel="canonical"\s+href=".*?"\s*\/?>/i,
-      `<link rel="canonical" href="${pageUrl}" />`
-    );
+    modifiedHtml = applySeoHead(modifiedHtml, {
+      title: seoTitle,
+      description: metaDesc,
+      canonicalUrl: getCanonicalUrl(program.path),
+    });
 
     // Inject Pre-rendered Semantic HTML inside #root so crawlers receive complete content
     const semanticBody = `
@@ -248,13 +287,16 @@ function renderPreRenderedHtml(urlPath: string, rawHtml: string): string {
     return modifiedHtml;
   }
 
-  // 2. Foum Zguid Destination Hub (/destinations/foum-zguid or /foum-zguid)
-  if (cleanPath.includes("foum-zguid") || cleanPath.includes("foumzguid")) {
+  // 2. Foum Zguid Destination Hub (/destinations/foum-zguid)
+  if (cleanPath === "/destinations/foum-zguid") {
     const fzTitle = "Foum Zguid & Erg Chegaga Desert Camps | Dunecamps Verified";
     const fzDesc = "Discover verified desert camps in Foum Zguid, the authentic gateway to Lake Iriki and the towering dunes of Erg Chegaga. Physically inspected, direct rates.";
 
-    modifiedHtml = modifiedHtml.replace(/<title>.*?<\/title>/i, `<title>${fzTitle}</title>`);
-    modifiedHtml = modifiedHtml.replace(/<meta\s+name="description"\s+content=".*?"\s*\/?>/i, `<meta name="description" content="${fzDesc}" />`);
+    modifiedHtml = applySeoHead(modifiedHtml, {
+      title: fzTitle,
+      description: fzDesc,
+      canonicalUrl: pageUrl,
+    });
 
     const fzSemantic = `
       <div id="root">
@@ -284,7 +326,152 @@ function renderPreRenderedHtml(urlPath: string, rawHtml: string): string {
     return modifiedHtml;
   }
 
-  // 3. Default Homepage Pre-rendering
+  // 3. Other Destination Hubs (/destinations/:id)
+  const destMeta: Record<string, { title: string; desc: string; heading: string }> = {
+    merzouga: {
+      title: "Merzouga Luxury Desert Camps & Erg Chebbi Tours | Dunecamps",
+      desc: "Explore physically inspected luxury desert camps in Merzouga and Erg Chebbi dunes. Direct verified rates, private en-suite tents, zero touts.",
+      heading: "Merzouga & Erg Chebbi Verified Desert Camps",
+    },
+    zagora: {
+      title: "Zagora Desert Camps & Draa Valley Expeditions | Dunecamps",
+      desc: "Book verified authentic Berber desert camps in Zagora and the Draa Valley. Physically inspected lodges and private desert tours.",
+      heading: "Zagora & Draa Valley Verified Desert Camps",
+    },
+    agafay: {
+      title: "Agafay Stone Desert Luxury Glamping Near Marrakech | Dunecamps",
+      desc: "Discover boutique stone-desert glamping camps in Agafay, 45 minutes from Marrakech, with Atlas Mountain views and verified hospitality.",
+      heading: "Agafay Stone Desert Luxury Camps",
+    },
+    mhamid: {
+      title: "M'Hamid El Ghizlane Desert Camps & Erg Chigaga | Dunecamps",
+      desc: "Stay in verified Sahrawi desert camps starting from M'Hamid El Ghizlane, the Draa oasis gateway to Erg Chigaga dunes.",
+      heading: "M'Hamid El Ghizlane Verified Desert Camps",
+    },
+    ouarzazate: {
+      title: "Ouarzazate Desert Kasbah Lodges & Glamping | Dunecamps",
+      desc: "Explore verified boutique desert lodges and historic Kasbah glamping retreats around Ouarzazate, Morocco.",
+      heading: "Ouarzazate Desert Kasbah Lodges",
+    },
+  };
+
+  if (cleanPath.startsWith("/destinations/")) {
+    const destId = cleanPath.replace("/destinations/", "");
+    const info = destMeta[destId];
+    if (info) {
+      modifiedHtml = applySeoHead(modifiedHtml, {
+        title: info.title,
+        description: info.desc,
+        canonicalUrl: pageUrl,
+      });
+      const destSemantic = `
+        <div id="root">
+          <main class="ssr-pre-rendered" style="max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; color: #0B132B;">
+            <h1 style="font-size: 2.25rem; font-family: Georgia, serif;">${info.heading}</h1>
+            <p style="font-size: 1.1rem; color: #4b5563; line-height: 1.6;">${info.desc}</p>
+          </main>
+        </div>
+      `;
+      return modifiedHtml.replace('<div id="root"></div>', destSemantic);
+    }
+  }
+
+  // 4. Camp Detail Pages (/camps/:slug)
+  if (cleanPath.startsWith("/camps/")) {
+    const slug = cleanPath.replace("/camps/", "");
+    const camp = mockCamps.find(c => c.slug.toLowerCase() === slug);
+    if (camp) {
+      const campTitle = `${camp.name} | Verified Desert Sanctuary | Dunecamps`;
+      const campDesc = camp.description_en;
+      modifiedHtml = applySeoHead(modifiedHtml, {
+        title: campTitle,
+        description: campDesc,
+        canonicalUrl: pageUrl,
+      });
+      const campSemantic = `
+        <div id="root">
+          <main class="ssr-pre-rendered" style="max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; color: #0B132B;">
+            <h1 style="font-size: 2.25rem; font-family: Georgia, serif;">${camp.name}</h1>
+            <p style="color: #BA7517; font-weight: bold;">From ${camp.price_per_night} ${camp.currency}/night · Verified ${camp.destination}</p>
+            <p style="font-size: 1.05rem; color: #374151; line-height: 1.6;">${campDesc}</p>
+          </main>
+        </div>
+      `;
+      return modifiedHtml.replace('<div id="root"></div>', campSemantic);
+    }
+  }
+
+  // 5. Tour Detail Pages (/tours/:slug)
+  if (cleanPath.startsWith("/tours/")) {
+    const slug = cleanPath.replace("/tours/", "");
+    const tour = tours.find(t => t.slug.toLowerCase() === slug);
+    if (tour) {
+      const tourTitle = `${tour.title} | Dunecamps`;
+      modifiedHtml = applySeoHead(modifiedHtml, {
+        title: tourTitle,
+        description: tour.description,
+        canonicalUrl: pageUrl,
+      });
+      const tourSemantic = `
+        <div id="root">
+          <main class="ssr-pre-rendered" style="max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; color: #0B132B;">
+            <h1 style="font-size: 2.25rem; font-family: Georgia, serif;">${tour.title}</h1>
+            <p style="color: #BA7517; font-weight: bold;">${tour.duration} · ${tour.price} € · Starting from ${tour.start_city}</p>
+            <p style="font-size: 1.05rem; color: #374151; line-height: 1.6;">${tour.description}</p>
+          </main>
+        </div>
+      `;
+      return modifiedHtml.replace('<div id="root"></div>', tourSemantic);
+    }
+  }
+
+  // 6. Static Editorial & Utility Pages
+  const staticPages: Record<string, { title: string; desc: string; heading: string }> = {
+    "/compare": {
+      title: "Compare Morocco Desert Regions: Merzouga vs Zagora vs Agafay vs Foum Zguid | Dunecamps",
+      desc: "Side-by-side comparison of dune height, travel time, crowd levels, and desert experiences across Merzouga, Zagora, Agafay, and Foum Zguid.",
+      heading: "Compare Morocco's Desert Regions",
+    },
+    "/scam-guide": {
+      title: "Morocco Desert Scam Prevention Guide | Dunecamps Verified",
+      desc: "How to avoid fake luxury camp listings, hidden transport surcharges, and unverified desert touts in Morocco.",
+      heading: "Morocco Desert Scam Prevention Guide",
+    },
+    "/partners": {
+      title: "Partner With Dunecamps | Verified Desert Camp Network",
+      desc: "Apply for physical inspection and direct listing on Dunecamps for verified Moroccan desert camps and eco-lodges.",
+      heading: "Partner With Dunecamps",
+    },
+  };
+
+  if (staticPages[cleanPath]) {
+    const page = staticPages[cleanPath];
+    modifiedHtml = applySeoHead(modifiedHtml, {
+      title: page.title,
+      description: page.desc,
+      canonicalUrl: pageUrl,
+    });
+    return modifiedHtml.replace(
+      '<div id="root"></div>',
+      `<div id="root"><main class="ssr-pre-rendered" style="max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; color: #0B132B;"><h1>${page.heading}</h1><p>${page.desc}</p></main></div>`
+    );
+  }
+
+  if (cleanPath.startsWith("/book/")) {
+    modifiedHtml = applySeoHead(modifiedHtml, {
+      title: "Complete Your Reservation | Dunecamps",
+      description: "Secure direct reservation request for verified Moroccan desert camps.",
+      canonicalUrl: pageUrl,
+      robots: "noindex, nofollow",
+    });
+    return modifiedHtml;
+  }
+
+  // 7. Default Homepage Pre-rendering
+  modifiedHtml = applySeoHead(modifiedHtml, {
+    canonicalUrl: pageUrl,
+  });
+
   const homeSemantic = `
     <div id="root">
       <main class="ssr-pre-rendered" style="max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; color: #0B132B;">
@@ -329,11 +516,28 @@ async function startServer() {
     app.use(express.static(distPath, { index: false }));
   }
 
-  // Unified HTML Route Handler with dynamic SEO and pre-rendered semantic HTML
+  // Unified HTML Route Handler with 301 canonical redirects, dynamic SEO, and pre-rendered HTML
   app.get("*", async (req, res, next) => {
     // If it's an API route or file with an extension, pass through
     if (req.path.startsWith("/api") || path.extname(req.path)) {
       return next();
+    }
+
+    // Redirect bare apex domain (dunecamps.com) to canonical www.dunecamps.com
+    if (req.hostname === "dunecamps.com") {
+      const canonicalPath = getCanonicalPath(req.path);
+      const queryIdx = req.originalUrl.indexOf("?");
+      const query = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+      return res.redirect(301, `${SITE_ORIGIN}${canonicalPath}${query}`);
+    }
+
+    // Redirect duplicate alias paths or trailing slashes to single canonical path
+    const rawNormalized = normalizePathname(req.path);
+    const canonicalPath = getCanonicalPath(req.path);
+    if (req.path !== canonicalPath || rawNormalized !== canonicalPath) {
+      const queryIdx = req.originalUrl.indexOf("?");
+      const query = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+      return res.redirect(301, `${canonicalPath}${query}`);
     }
 
     try {

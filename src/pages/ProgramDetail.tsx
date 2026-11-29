@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import BackButton from '@/src/components/BackButton';
 import { formatCurrency, cn } from '@/src/lib/utils';
+import { getCanonicalUrl } from '@/src/lib/canonical';
 import MoroccanGateArch from '@/src/components/MoroccanGateArch';
 
 export default function ProgramDetail() {
@@ -50,7 +51,7 @@ export default function ProgramDetail() {
   const totalAmount = program.pricePerPerson * guests;
 
   // Share Handlers
-  const currentUrl = typeof window !== 'undefined' ? window.location.href : `https://www.dunecamps.com${program.path}`;
+  const currentUrl = getCanonicalUrl(program.path);
   const whatsappShareText = encodeURIComponent(
     `Check out this verified ${program.title} (${program.pricePerPerson} €/pers) from Foum Zguid to Erg Chegaga on Dunecamps: ${currentUrl}`
   );
@@ -103,7 +104,6 @@ export default function ProgramDetail() {
       <Helmet>
         <title>{program.seoTitle} | Dunecamps</title>
         <meta name="description" content={program.metaDescription} />
-        <link rel="canonical" href={currentUrl} />
         <meta property="og:title" content={program.seoTitle} />
         <meta property="og:description" content={program.metaDescription} />
         <meta property="og:url" content={currentUrl} />

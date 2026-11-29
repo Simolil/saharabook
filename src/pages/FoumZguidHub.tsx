@@ -205,7 +205,7 @@ export default function FoumZguidHub() {
         {/* Bottom Hero Module: Elevated Search Navigation Bar */}
         <div className="relative z-20 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8 pt-1">
           <div className="w-full">
-            <SearchBar defaultDestination="foumzguid" />
+            <SearchBar defaultDestination="foum-zguid" />
           </div>
         </div>
       </section>

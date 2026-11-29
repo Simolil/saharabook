@@ -44,7 +44,7 @@ export default function Compare() {
                {['Merzouga', 'Zagora', 'Agafay', 'Foum Zguid'].map((d) => (
                  <div key={d} className="p-10 border-b border-r border-[#BA7517]/10 last:border-r-0 text-center">
                     <h3 className="text-xl font-serif font-semibold text-[#0B132B]">{d}</h3>
-                    <Link to={`/destinations/${d.toLowerCase().replace(' ', '')}`} className="text-[10px] font-bold text-[#BA7517] uppercase tracking-widest mt-2 hover:underline inline-block">Explore Hub</Link>
+                    <Link to={`/destinations/${d === 'Foum Zguid' ? 'foum-zguid' : d.toLowerCase().replace(' ', '')}`} className="text-[10px] font-bold text-[#BA7517] uppercase tracking-widest mt-2 hover:underline inline-block">Explore Hub</Link>
                  </div>
                ))}
             </div>
@@ -98,7 +98,7 @@ export default function Compare() {
                  <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400 mb-2">{rec.title}</h4>
                  <h3 className="text-2xl font-bold text-[#0B132B] mb-6">Choose {rec.dest}</h3>
                  <p className="text-sm text-[#0B132B]/60 mb-8 leading-relaxed flex-1">{rec.desc}</p>
-                 <Link to={`/destinations/${rec.dest.toLowerCase().replace(' ', '')}`} className="w-full py-4 text-center border-2 border-[#BA7517] text-[#BA7517] font-bold rounded-lg md:rounded-xl hover:bg-[#BA7517] hover:text-white transition-all">
+                 <Link to={`/destinations/${rec.dest === 'Foum Zguid' ? 'foum-zguid' : rec.dest.toLowerCase().replace(' ', '')}`} className="w-full py-4 text-center border-2 border-[#BA7517] text-[#BA7517] font-bold rounded-lg md:rounded-xl hover:bg-[#BA7517] hover:text-white transition-all">
                     View Verified Camps
                  </Link>
               </div>

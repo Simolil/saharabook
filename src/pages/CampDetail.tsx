@@ -1646,7 +1646,7 @@ export default function CampDetail() {
             <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-[#0B132B]/75">
               <span>Looking for edge lodges or town auberges?</span>
               <Link 
-                to="/destination/foumzguid" 
+                to="/destinations/foum-zguid" 
                 className="font-bold text-[#BA7517] hover:underline flex items-center space-x-1"
               >
                 <span>View Full Foum Zguid Hub (14 Stays)</span>

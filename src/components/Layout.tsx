@@ -6,6 +6,7 @@ import { cn } from '@/src/lib/utils';
 import { Helmet } from 'react-helmet-async';
 import { StarZellij, ZellijCorner } from './Zellij';
 import { useLanguage, Language } from '../lib/LanguageContext';
+import { getCanonicalUrl } from '../lib/canonical';
 import BackToTop from './BackToTop';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -14,7 +15,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [isLangDropdownOpen, setIsLangDropdownOpen] = React.useState(false);
   const { language, setLanguage, t } = useLanguage();
   const location = useLocation();
-  const currentUrl = `${import.meta.env.VITE_APP_URL || ''}${location.pathname}`;
+  const currentUrl = getCanonicalUrl(location.pathname);
 
   const languages: { code: Language; name: string; flag: string }[] = [
     { code: 'en', name: 'English', flag: '🇬🇧' },
@@ -194,9 +195,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </div>
       <Helmet>
         <link rel="canonical" href={currentUrl} />
+        <meta property="og:url" content={currentUrl} />
         <link rel="alternate" href={currentUrl} hrefLang="en" />
         <link rel="alternate" href={currentUrl} hrefLang="fr" />
         <link rel="alternate" href={currentUrl} hrefLang="ar-MA" />
+        <link rel="alternate" href={currentUrl} hrefLang="x-default" />
       </Helmet>
       {/* Navigation - transparent as on first page across entire project, hidden on destination pages */}
       {!isDestinationPage && (
@@ -494,7 +497,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <li><Link to="/destinations/merzouga" className="hover:text-[#BA7517] transition-colors">Merzouga (Erg Chebbi)</Link></li>
                 <li><Link to="/destinations/zagora" className="hover:text-[#BA7517] transition-colors">Zagora (Draa Valley)</Link></li>
                 <li><Link to="/destinations/agafay" className="hover:text-[#BA7517] transition-colors">Agafay (Stone Desert)</Link></li>
-                <li><Link to="/destinations/foumzguid" className="hover:text-[#BA7517] transition-colors">Foum Zguid (Erg Chigaga)</Link></li>
+                <li><Link to="/destinations/foum-zguid" className="hover:text-[#BA7517] transition-colors">Foum Zguid (Erg Chigaga)</Link></li>
                 <li><Link to="/destinations/mhamid" className="hover:text-[#BA7517] transition-colors">M'Hamid (Erg Chigaga)</Link></li>
                 <li><Link to="/destinations/ouarzazate" className="hover:text-[#BA7517] transition-colors">Ouarzazate (Kasbah Gateway)</Link></li>
               </ul>

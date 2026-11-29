@@ -1,4 +1,22 @@
 {
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "dunecamps.com" }],
+      "destination": "https://www.dunecamps.com/$1",
+      "permanent": true
+    },
+    { "source": "/destinations/foumzguid", "destination": "/destinations/foum-zguid", "permanent": true },
+    { "source": "/destination/foum-zguid", "destination": "/destinations/foum-zguid", "permanent": true },
+    { "source": "/destination/foumzguid", "destination": "/destinations/foum-zguid", "permanent": true },
+    { "source": "/destinations/foum-zguid/:slug", "destination": "/camps/:slug", "permanent": true },
+    { "source": "/destinations/foumzguid/:slug", "destination": "/camps/:slug", "permanent": true },
+    { "source": "/destination/foum-zguid/:slug", "destination": "/camps/:slug", "permanent": true },
+    { "source": "/destination/foumzguid/:slug", "destination": "/camps/:slug", "permanent": true },
+    { "source": "/camps/bivouac-nomades-chigaga", "destination": "/camps/bivouac-les-nomades", "permanent": true },
+    { "source": "/camps/bivouaclesnomades", "destination": "/camps/bivouac-les-nomades", "permanent": true },
+    { "source": "/programs/:slug", "destination": "/foum-zguid/:slug", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }

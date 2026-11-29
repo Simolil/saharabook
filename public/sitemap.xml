@@ -7,7 +7,7 @@
     <priority>1.0</priority>
   </url>
 
-  <!-- Destinations -->
+  <!-- Destinations (Canonical URLs only) -->
   <url>
     <loc>https://www.dunecamps.com/destinations/merzouga</loc>
     <changefreq>weekly</changefreq>
@@ -24,12 +24,22 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.dunecamps.com/destinations/foumzguid</loc>
+    <loc>https://www.dunecamps.com/destinations/foum-zguid</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/destinations/mhamid</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/destinations/ouarzazate</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
 
-  <!-- All Other Pages (Priority 0.8, Changefreq Monthly) -->
+  <!-- Editorial & Utility Pages -->
   <url>
     <loc>https://www.dunecamps.com/compare</loc>
     <changefreq>monthly</changefreq>
@@ -46,7 +56,104 @@
     <priority>0.8</priority>
   </url>
 
-  <!-- Camp Detail Pages -->
+  <!-- Foum Zguid & Erg Chigaga Programs -->
+  <url>
+    <loc>https://www.dunecamps.com/foum-zguid/2-day-overnight-erg-chegaga</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/foum-zguid/erg-chegaga-luxury-camp</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/foum-zguid/foum-zguid-to-zagora-via-lake-iriki</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/foum-zguid/4-day-berber-cultural-sahara-discovery</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/foum-zguid/4-day-adventure-activities-tour</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Verified Camp Detail Pages -->
+  <url>
+    <loc>https://www.dunecamps.com/camps/bivouac-les-nomades</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/erg-chigaga-luxury-sanctuary</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/chigaga-wild-dunes-camp</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/erg-mhazil-nomadic-bivouac</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/sands-of-iriki-luxury-bivouac</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/chegaga-star-nomad-camp</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/dar-ahansal-deep-desert-camp</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/azalai-desert-bivouac-chigaga</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/bab-rimal-desert-edge-lodge</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/kasbah-bivouac-les-roches</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/riad-hiba-foum-zguid</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/iriki-eco-sanctuary-lodge</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/auberge-oasis-foum-zguid</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/auberge-iriqui-outpost</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
   <url>
     <loc>https://www.dunecamps.com/camps/luxury-sand-spirit-camp</loc>
     <changefreq>monthly</changefreq>
@@ -63,7 +170,12 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.dunecamps.com/camps/chigaga-wild-dunes-camp</loc>
+    <loc>https://www.dunecamps.com/camps/mhamid-chigaga-nomad-camp</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.dunecamps.com/camps/ksar-ouarzazate-desert-lodge</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
