@@ -13,7 +13,7 @@ export const azalaiDesertBivouacChigagaImages: LodgeImages = {
   gallery: [
     '/images/slideshow/slide-4.jpg',
     '/images/slideshow/slide-1.jpg',
-    '/src/assets/images/bivouac_les_nomades_1790671846484.jpg',
+    '/images/shared/bivouac_les_nomades_1790671846484.jpg',
     '/images/slideshow/slide-3.jpg',
     '/images/destinations/foumzguid.jpg'
   ],

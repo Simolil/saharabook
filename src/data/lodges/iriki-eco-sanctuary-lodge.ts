@@ -14,7 +14,7 @@ export const irikiEcoSanctuaryLodgeImages: LodgeImages = {
     '/images/slideshow/slide-5.jpg',
     '/images/destinations/foum_zguid_lake_iriki_hero.jpg',
     '/images/slideshow/slide-1.jpg',
-    '/src/assets/images/foum_zguid_lake_iriki_hero_1790326234555.jpg',
+    '/images/shared/foum_zguid_lake_iriki_hero_1790326234555.jpg',
     '/images/slideshow/slide-8.jpg'
   ],
   tents: {

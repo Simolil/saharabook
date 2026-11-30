@@ -13,7 +13,7 @@ export const chegagaStarNomadCampImages: LodgeImages = {
   gallery: [
     '/images/slideshow/slide-7.jpg',
     '/images/slideshow/slide-11.jpg',
-    '/src/assets/images/chigaga_milkyway_tent_1790326245816.jpg',
+    '/images/shared/chigaga_milkyway_tent_1790326245816.jpg',
     '/images/destinations/foumzguid.jpg',
     '/images/slideshow/slide-6.jpg'
   ],

@@ -15,7 +15,7 @@ export const ergMhazilNomadicBivouacImages: LodgeImages = {
     '/images/slideshow/slide-7.jpg',
     '/images/slideshow/slide-11.jpg',
     '/images/destinations/foum_zguid_lake_iriki_hero.jpg',
-    '/src/assets/images/chigaga_milkyway_tent_1790326245816.jpg'
+    '/images/shared/chigaga_milkyway_tent_1790326245816.jpg'
   ],
   tents: {
     'bedouin-wool': '/images/slideshow/slide-6.jpg',

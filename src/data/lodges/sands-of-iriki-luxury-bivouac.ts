@@ -14,7 +14,7 @@ export const sandsOfIrikiLuxuryBivouacImages: LodgeImages = {
     '/images/slideshow/slide-1.jpg',
     '/images/slideshow/slide-3.jpg',
     '/images/destinations/foum_zguid_lake_iriki_hero.jpg',
-    '/src/assets/images/foum_zguid_lake_iriki_hero_1790326234555.jpg',
+    '/images/shared/foum_zguid_lake_iriki_hero_1790326234555.jpg',
     '/images/slideshow/slide-4.jpg'
   ],
   tents: {

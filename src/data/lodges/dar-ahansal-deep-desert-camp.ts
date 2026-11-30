@@ -13,9 +13,9 @@ export const darAhansalDeepDesertCampImages: LodgeImages = {
   gallery: [
     '/images/slideshow/slide-2.jpg',
     '/images/slideshow/slide-4.jpg',
-    '/src/assets/images/nomad_tent_interior_1790671861252.jpg',
+    '/images/shared/nomad_tent_interior_1790671861252.jpg',
     '/images/slideshow/slide-8.jpg',
-    '/src/assets/images/bivouac_les_nomades_1790671846484.jpg'
+    '/images/shared/bivouac_les_nomades_1790671846484.jpg'
   ],
   tents: {
     'quietude-lodge': '/images/slideshow/slide-2.jpg',

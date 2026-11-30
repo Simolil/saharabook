@@ -14,7 +14,7 @@ export const chigagaWildDunesCampImages: LodgeImages = {
     '/images/destinations/foumzguid.jpg',
     '/images/slideshow/slide-6.jpg',
     '/images/slideshow/slide-2.jpg',
-    '/src/assets/images/foum_zguid_lake_iriki_hero_1790326234555.jpg',
+    '/images/shared/foum_zguid_lake_iriki_hero_1790326234555.jpg',
     '/images/slideshow/slide-11.jpg'
   ],
   tents: {

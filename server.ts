@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { createServer as createViteServer, ViteDevServer } from "vite";
 import dotenv from "dotenv";
 import { STRUCTURED_PROGRAMS, getProgramBySlug } from "./src/data/bivouacNomadesPrograms";
@@ -13,25 +14,117 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
-// Serve static images with explicit no-cache headers and resilient extension resolution
+// Baseline security headers (preserving iframe preview compatibility)
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+  next();
+});
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ limit: "1mb", extended: true }));
+
+// Simple in-memory rate limiter for sensitive API endpoints
+const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(maxRequests: number, windowMs: number) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    const now = Date.now();
+    const entry = rateLimitBuckets.get(ip);
+    if (!entry || now > entry.resetAt) {
+      rateLimitBuckets.set(ip, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    if (entry.count >= maxRequests) {
+      return res.status(429).json({ error: "Too many requests. Please try again later." });
+    }
+    entry.count += 1;
+    return next();
+  };
+}
+
+function isWithinDirectory(baseDir: string, targetPath: string): boolean {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(targetPath);
+  return resolvedTarget.startsWith(resolvedBase + path.sep);
+}
+
+function verifyBearerSecret(authHeader: string | undefined, expectedSecret: string): boolean {
+  if (!authHeader || !authHeader.startsWith("Bearer ") || !expectedSecret) {
+    return false;
+  }
+  const provided = authHeader.slice("Bearer ".length).trim();
+  const providedBuf = Buffer.from(provided, "utf8");
+  const expectedBuf = Buffer.from(expectedSecret, "utf8");
+  if (providedBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
+
+function detectImageType(buffer: Buffer): "webp" | "jpg" | "png" | null {
+  if (buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "jpg";
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return "png";
+  }
+  // WEBP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "webp";
+  }
+  return null;
+}
+
+const IMAGES_BASE_DIR = path.resolve(process.cwd(), "public", "images");
+
+// Serve static images with strict path confinement and resilient extension resolution
 app.use("/images", (req, res, next) => {
   res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");
 
-  const requestedRelPath = decodeURIComponent(req.path);
-  const basePath = path.join(process.cwd(), "public", "images");
-  const fullPath = path.join(basePath, requestedRelPath);
+  let requestedRelPath: string;
+  try {
+    requestedRelPath = decodeURIComponent(req.path);
+  } catch {
+    return res.status(400).json({ error: "Invalid image path" });
+  }
+
+  if (requestedRelPath.includes("\0")) {
+    return res.status(400).json({ error: "Invalid image path" });
+  }
+
+  const sanitizedRelPath = requestedRelPath.replace(/^\/+/, "");
+  const fullPath = path.resolve(IMAGES_BASE_DIR, sanitizedRelPath);
+
+  if (!isWithinDirectory(IMAGES_BASE_DIR, fullPath)) {
+    return res.status(403).json({ error: "Access denied" });
+  }
 
   if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
     return res.sendFile(fullPath);
   }
 
-  // Resilient fallback: search for alternative extensions and double-extensions
-  const ext = path.extname(requestedRelPath);
-  const withoutExt = ext ? requestedRelPath.slice(0, -ext.length) : requestedRelPath;
+  // Resilient fallback: search for alternative extensions within IMAGES_BASE_DIR
+  const ext = path.extname(sanitizedRelPath);
+  const withoutExt = ext ? sanitizedRelPath.slice(0, -ext.length) : sanitizedRelPath;
   const candidates = [
     withoutExt + ".webp",
     withoutExt + ".jpg",
@@ -40,20 +133,24 @@ app.use("/images", (req, res, next) => {
     withoutExt + ".jpg.jpg",
     withoutExt + ".jpg.webp",
     withoutExt + ".jpg.jpeg",
-    requestedRelPath + ".webp",
-    requestedRelPath + ".jpg",
-    requestedRelPath + ".jpg.jpg"
+    sanitizedRelPath + ".webp",
+    sanitizedRelPath + ".jpg",
+    sanitizedRelPath + ".jpg.jpg"
   ];
 
   for (const candidate of candidates) {
-    const candidatePath = path.join(basePath, candidate);
-    if (fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
+    const candidatePath = path.resolve(IMAGES_BASE_DIR, candidate);
+    if (
+      isWithinDirectory(IMAGES_BASE_DIR, candidatePath) &&
+      fs.existsSync(candidatePath) &&
+      fs.statSync(candidatePath).isFile()
+    ) {
       return res.sendFile(candidatePath);
     }
   }
 
   next();
-}, express.static(path.join(process.cwd(), "public", "images")));
+}, express.static(IMAGES_BASE_DIR));
 
 app.use(express.static(path.join(process.cwd(), "public")));
 
@@ -62,53 +159,85 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
 });
 
-// Image Upload Endpoint for Destination & Lodge Portfolio
-app.post("/api/upload-lodge-image", (req, res) => {
-  try {
-    const { destination, lodge, filename, base64Data } = req.body;
-    if (!destination || !lodge || !filename || !base64Data) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
+// Protected Image Upload Endpoint (Admin Bearer Token + Magic-Byte & Size Validation)
+const ALLOWED_UPLOAD_EXTS = new Set([".webp", ".jpg", ".jpeg", ".png"]);
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB decoded binary max
 
-    const safeDest = destination.replace(/[^a-zA-Z0-9_-]/g, "");
-    const safeLodge = lodge.replace(/[^a-zA-Z0-9_-]/g, "");
-    const safeFilename = path.basename(filename).replace(/[^a-zA-Z0-9._-]/g, "");
-
-    const cleanBase64 = base64Data.replace(/^data:image\/\w+;base64,/, "");
-    const buffer = Buffer.from(cleanBase64, "base64");
-
-    // 1. Write to public/
-    const publicTargetDir = path.join(process.cwd(), "public", "images", "destinations", safeDest, safeLodge);
-    if (!fs.existsSync(publicTargetDir)) {
-      fs.mkdirSync(publicTargetDir, { recursive: true });
-    }
-    const publicFilePath = path.join(publicTargetDir, safeFilename);
-    fs.writeFileSync(publicFilePath, buffer);
-
-    // 2. Also write to dist/ (so production build serves it instantly without rebuilding)
-    const distTargetDir = path.join(process.cwd(), "dist", "images", "destinations", safeDest, safeLodge);
-    if (fs.existsSync(path.join(process.cwd(), "dist"))) {
-      if (!fs.existsSync(distTargetDir)) {
-        fs.mkdirSync(distTargetDir, { recursive: true });
+app.post(
+  "/api/upload-lodge-image",
+  rateLimit(20, 15 * 60 * 1000),
+  express.json({ limit: "6mb" }),
+  (req, res) => {
+    try {
+      const adminSecret = process.env.ADMIN_API_TOKEN || "";
+      if (!adminSecret) {
+        return res.status(503).json({ error: "Upload endpoint is disabled until ADMIN_API_TOKEN is configured" });
       }
-      fs.writeFileSync(path.join(distTargetDir, safeFilename), buffer);
+      if (!verifyBearerSecret(req.headers.authorization, adminSecret)) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { destination, lodge, filename, base64Data } = req.body || {};
+      if (
+        typeof destination !== "string" ||
+        typeof lodge !== "string" ||
+        typeof filename !== "string" ||
+        typeof base64Data !== "string"
+      ) {
+        return res.status(400).json({ error: "Invalid request payload" });
+      }
+
+      const safeDest = destination.trim().toLowerCase();
+      const safeLodge = lodge.trim().toLowerCase();
+      const safeFilename = path.basename(filename.trim());
+
+      if (!/^[a-z0-9-]+$/.test(safeDest) || !/^[a-z0-9-]+$/.test(safeLodge)) {
+        return res.status(400).json({ error: "Invalid destination or lodge identifier" });
+      }
+      if (!/^[a-zA-Z0-9._-]+$/.test(safeFilename)) {
+        return res.status(400).json({ error: "Invalid filename" });
+      }
+
+      const ext = path.extname(safeFilename).toLowerCase();
+      if (!ALLOWED_UPLOAD_EXTS.has(ext)) {
+        return res.status(400).json({ error: "Only .webp, .jpg, .jpeg, and .png images are allowed" });
+      }
+
+      const cleanBase64 = base64Data.replace(/^data:image\/(webp|jpeg|jpg|png);base64,/i, "");
+      const buffer = Buffer.from(cleanBase64, "base64");
+      if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) {
+        return res.status(400).json({ error: "Image exceeds maximum allowed size (4 MB)" });
+      }
+
+      const detectedType = detectImageType(buffer);
+      if (!detectedType) {
+        return res.status(400).json({ error: "Uploaded file content is not a valid JPG, PNG, or WebP image" });
+      }
+
+      // Write strictly inside public/images/destinations/<safeDest>/<safeLodge>/
+      const publicTargetDir = path.resolve(IMAGES_BASE_DIR, "destinations", safeDest, safeLodge);
+      if (!isWithinDirectory(IMAGES_BASE_DIR, publicTargetDir)) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      if (!fs.existsSync(publicTargetDir)) {
+        fs.mkdirSync(publicTargetDir, { recursive: true });
+      }
+      const publicFilePath = path.resolve(publicTargetDir, safeFilename);
+      if (!isWithinDirectory(publicTargetDir, publicFilePath)) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      fs.writeFileSync(publicFilePath, buffer);
+
+      const publicUrl = `/images/destinations/${safeDest}/${safeLodge}/${safeFilename}`;
+      console.log(`[Upload] Stored verified ${detectedType} image (${buffer.length} bytes)`);
+
+      return res.json({ success: true, url: publicUrl, size: buffer.length, version: Date.now() });
+    } catch (err: any) {
+      console.error("[Upload] Error:", err);
+      return res.status(500).json({ error: "Upload failed" });
     }
-
-    // 3. Also write to src/assets/images/ (permanent code backup)
-    const assetsDir = path.join(process.cwd(), "src", "assets", "images");
-    if (fs.existsSync(assetsDir)) {
-      fs.writeFileSync(path.join(assetsDir, `${safeLodge}_${safeFilename}`), buffer);
-    }
-
-    const publicUrl = `/images/destinations/${safeDest}/${safeLodge}/${safeFilename}`;
-    console.log(`[Upload] Synchronized image to public, dist, and assets (${buffer.length} bytes)`);
-
-    return res.json({ success: true, url: publicUrl, size: buffer.length, version: Date.now() });
-  } catch (err: any) {
-    console.error("[Upload] Error:", err);
-    return res.status(500).json({ error: err.message });
   }
-});
+);
 
 function escapeHtmlAttr(value: string): string {
   return value

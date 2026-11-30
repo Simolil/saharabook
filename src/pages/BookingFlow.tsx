@@ -276,17 +276,17 @@ export default function BookingFlow() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-3 p-4 bg-green-50 rounded-2xl border border-green-100 mb-8">
-                    <ShieldCheck className="text-green-600" size={20} />
-                    <span className="text-xs text-green-800 font-medium">
-                      Your payment is held in escrow until check-in.
+                  <div className="flex items-center space-x-3 p-4 bg-amber-50 rounded-2xl border border-amber-200 mb-8">
+                    <ShieldCheck className="text-[#BA7517] shrink-0" size={20} />
+                    <span className="text-xs text-[#0B132B] font-medium">
+                      Reservation preview: no card is charged online yet. Final availability and payment details are confirmed directly with the camp.
                     </span>
                   </div>
                   <button
                     onClick={nextStep}
                     className="w-full bg-[#BA7517] text-white py-4 rounded-lg md:rounded-xl font-bold flex items-center justify-center space-x-2"
                   >
-                    <span>Pay €440 & Confirm</span>
+                    <span>Continue to Reservation Summary</span>
                   </button>
                 </motion.div>
               )}
